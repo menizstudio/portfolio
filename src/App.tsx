@@ -603,12 +603,26 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [showAbout, setShowAbout] = useState(false);
   const [showProjects, setShowProjects] = useState(false);
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
+  const [isSmallMobile, setIsSmallMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 390 : false);
+
+  useEffect(() => {
+    const check = () => {
+      setIsMobile(window.innerWidth < 768);
+      setIsSmallMobile(window.innerWidth < 390);
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
   
   const { scrollYProgress } = useScroll();
   
   // Transitions for Logo and Navigation
   const logoScale = useTransform(scrollYProgress, [0, 0.2], [1, 0.4]);
-  const logoY = useTransform(scrollYProgress, [0, 0.2], ["0vh", "-42vh"]);
+  const logoYDesktop = useTransform(scrollYProgress, [0, 0.2], ["0vh", "-42vh"]);
+  const logoYMobile = useTransform(scrollYProgress, [0, 0.2], ["-15vh", "-42vh"]);
+  const logoY = isMobile ? logoYMobile : logoYDesktop;
   const logoOpacity = useTransform(scrollYProgress, [0, 0.05], [1, 1]);
   
   const navOpacity = useTransform(scrollYProgress, [0, 0.05], [1, 1]);
@@ -646,15 +660,16 @@ export default function App() {
           <div className="relative w-full max-w-7xl px-6 h-full flex items-center justify-center">
             {/* Navigation Buttons - Locked to the left margin */}
             <motion.div 
-              initial={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 1, x: 0, y: 0 }}
               animate={{ 
                 opacity: isContactInView ? 0 : 1,
-                x: isContactInView ? -400 : 0,
+                x: isContactInView ? (isMobile ? 0 : -400) : 0,
+                y: isContactInView ? (isMobile ? 450 : 0) : (isMobile ? "12vh" : 0),
                 pointerEvents: isContactInView ? 'none' : 'auto'
               }}
               transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
               style={{ scale: navScale }}
-              className="absolute left-6 md:left-12 flex flex-col gap-4"
+              className="absolute inset-0 md:inset-auto md:left-12 md:top-1/2 md:-translate-y-1/2 flex flex-row md:flex-col items-center justify-center md:justify-start gap-6 md:gap-4 pointer-events-auto"
             >
               <motion.button
                 onClick={() => setShowAbout(true)}
@@ -701,14 +716,14 @@ export default function App() {
       </AnimatePresence>
 
       {/* Hero Section */}
-      <section className="h-[60vh] md:h-screen w-full flex items-center justify-center sticky top-0 overflow-hidden bg-black z-10 border-b border-zinc-100">
+      <section className="h-screen w-full flex items-center justify-center sticky top-0 overflow-hidden bg-black z-10 border-b border-zinc-100">
         
         {/* Logo and Nav are now in the fixed header above */}
 
         {/* Scroll Indicator */}
         <motion.div 
           style={{ opacity: scrollIndicatorOpacity }}
-          className="absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+          className={`absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 ${isSmallMobile ? 'bottom-8' : 'bottom-12'}`}
         >
           <span className="text-[9px] uppercase tracking-[0.6em] text-zinc-400 font-medium">Scroll</span>
           <div className="h-10 overflow-hidden relative w-4 flex justify-center">
